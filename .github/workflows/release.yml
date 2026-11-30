@@ -45,7 +45,7 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release --target ${{ matrix.target }} ${{ runner.os == 'macOS' && '--features desktop' || '' }}
 
       - name: Package (Unix)
         if: matrix.target != 'x86_64-pc-windows-msvc'

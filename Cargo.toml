@@ -1,13 +1,9 @@
-[workspace]
-members = [".", "marginalia"]
-default-members = ["."]
-
 [package]
 name = "md"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Preview Markdown with kitty graphics"
+description = "Preview Markdown with kitty graphics or open the Marginalia desktop workspace"
 license = "MIT"
 authors = ["Cesar Ferreira"]
 repository = "https://github.com/cesarferreira/md"
@@ -15,6 +11,9 @@ repository = "https://github.com/cesarferreira/md"
 [[bin]]
 name = "md"
 path = "src/main.rs"
+
+[features]
+desktop = ["dep:gpui-kit"]
 
 [dependencies]
 anyhow = "1"
@@ -25,6 +24,7 @@ comrak = { version = "0.55", default-features = false }
 cosmic-text = "0.17"
 crossterm = "0.29"
 fontdue = "0.9"
+gpui-kit = { version = "0.11.0", optional = true, features = ["tree-sitter-markdown", "tree-sitter-markdown-inline"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
 libc = "0.2"
 notify = "8"

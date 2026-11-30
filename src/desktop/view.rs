@@ -9,8 +9,8 @@ use gpui_kit::{
 };
 use md::workspace::{AppearanceMode, CollectionScope, EmptyListState};
 
-use crate::app::*;
-use crate::theme::Palette;
+use super::app::*;
+use super::theme::Palette;
 
 pub(crate) type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 

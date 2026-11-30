@@ -17,7 +17,7 @@ use md::workspace::{
     Workspace,
 };
 
-use crate::theme::Palette;
+use super::theme::Palette;
 
 gpui_kit::actions!(
     marginalia,
@@ -424,7 +424,7 @@ impl Marginalia {
 
     fn poll(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.ticks = self.ticks.wrapping_add(1);
-        if self.ticks.is_multiple_of(RESCAN_EVERY) && !self.loading {
+        if self.ticks % RESCAN_EVERY == 0 && !self.loading {
             self.rescan(window, cx);
         }
         let Some(buffer) = self.buffer.as_mut() else {

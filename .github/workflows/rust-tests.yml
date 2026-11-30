@@ -35,8 +35,8 @@ jobs:
       - name: Test
         run: cargo test
 
-  marginalia:
-    name: Marginalia (macOS)
+  desktop:
+    name: Desktop (macOS)
     runs-on: macos-15
     steps:
       - name: Check out repository
@@ -48,6 +48,6 @@ jobs:
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
       - name: Clippy
-        run: cargo clippy -p marginalia --all-targets -- -D warnings
+        run: cargo clippy --features desktop --all-targets -- -D warnings
       - name: Test
-        run: cargo test -p marginalia
+        run: cargo test --features desktop

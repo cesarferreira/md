@@ -1,3 +1,5 @@
+#[cfg(feature = "desktop")]
+mod desktop;
 mod fasttext;
 mod images;
 mod page;
@@ -18,7 +20,7 @@ use clap::Parser;
 use crate::render::ThemeChoice;
 
 #[derive(Parser, Debug)]
-#[command(name = "md", version, about = "Preview Markdown with kitty graphics")]
+#[command(name = "md", version, about)]
 struct Cli {
     /// Markdown file to preview. Reads stdin when it is a pipe.
     file: Option<PathBuf>,
@@ -26,10 +28,28 @@ struct Cli {
     /// Color theme. Auto follows the terminal background.
     #[arg(long, value_enum, default_value = "auto")]
     theme: ThemeChoice,
+
+    /// Open the Marginalia desktop workspace (requires desktop support).
+    #[arg(long, conflicts_with_all = ["file", "theme"])]
+    desktop: bool,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    if cli.desktop {
+        #[cfg(feature = "desktop")]
+        {
+            desktop::run();
+            return Ok(());
+        }
+        #[cfg(not(feature = "desktop"))]
+        bail!(
+            "desktop support requires the `desktop` feature. Install with \
+             `cargo install md --features desktop` or run \
+             `cargo run --features desktop -- --desktop` from a checkout"
+        );
+    }
+
     let (path, source) = match cli.file {
         Some(path) => {
             let source =

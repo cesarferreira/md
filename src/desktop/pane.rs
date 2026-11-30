@@ -13,9 +13,9 @@ use gpui_kit::{
 };
 use md::workspace::ExternalState;
 
-use crate::app::*;
-use crate::preview::{LinkHandler, render_document};
-use crate::view::{banner_button, empty_message, mode_pill};
+use super::app::*;
+use super::preview::{LinkHandler, render_document};
+use super::view::{banner_button, empty_message, mode_pill};
 
 impl Marginalia {
     fn render_editor_pane(&mut self, cx: &mut Context<Self>) -> AnyElement {

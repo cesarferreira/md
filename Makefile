@@ -49,11 +49,11 @@ run:
 
 # Run the Marginalia desktop app (macOS-first GPUI workspace)
 marginalia:
-	cargo run -p marginalia
+	cargo run --features desktop -- --desktop
 
-# Build an optimized Marginalia binary
+# Build an optimized md binary with desktop support
 marginalia-release:
-	cargo build -p marginalia --release
+	cargo build --release --features desktop
 
 # Quick demo
 demo: install

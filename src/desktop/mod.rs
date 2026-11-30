@@ -9,7 +9,7 @@ use gpui_kit::{
     WindowOptions, point, px, size,
 };
 
-use crate::app::*;
+use self::app::*;
 
 /// The platform's primary shortcut modifier: ⌘ on macOS, Ctrl elsewhere.
 #[cfg(target_os = "macos")]
@@ -56,7 +56,7 @@ fn bind_keys(cx: &mut App) {
     ]);
 }
 
-fn main() {
+pub(super) fn run() {
     gpui_kit::application()
         .with_assets(gpui_kit::assets::Assets)
         .run(|cx| {

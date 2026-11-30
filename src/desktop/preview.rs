@@ -13,7 +13,7 @@ use md::document::{
 };
 use md::nav::{Nav, percent_decode, resolve_link};
 
-use crate::theme::Palette;
+use super::theme::Palette;
 
 pub type LinkHandler = Rc<dyn Fn(Nav, &mut Window, &mut App)>;
 

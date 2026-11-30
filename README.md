@@ -1,7 +1,7 @@
 <div align="center">
   <h1>md</h1>
 
-  <p><strong>Preview Markdown with kitty graphics</strong></p>
+  <p><strong>Preview Markdown in your terminal or browse and edit notes in Marginalia</strong></p>
 
   <p>
     <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
@@ -73,18 +73,20 @@ md < README.md
 
 ## Marginalia (desktop, preview)
 
-`marginalia/` is a macOS-first desktop companion built with [GPUI](https://gpui.rs) and [GPUI Kit](https://gpui-kit.com). It opens an existing folder of Markdown notes — nothing is imported or moved — and shares `md`'s parser, so both read the same files the same way.
+Marginalia is `md`'s desktop workspace. It opens an existing folder of Markdown notes in place and uses the same Markdown library as the terminal preview.
 
 ```bash
-make marginalia            # or: cargo run -p marginalia
+md --desktop
 ```
+
+The macOS release binary includes desktop support. To install it with Cargo, use `cargo install md --features desktop` on a recent stable Rust toolchain. On macOS, building requires Xcode with the Metal toolchain. From a checkout, run `make marginalia` or `cargo run --features desktop -- --desktop`.
 
 - Sidebar with **All notes** and real folders under **Collections**; a note list with title, excerpt, and modified date; search across filenames, titles, and text.
 - **Source / Preview** editor: `⌘S` save, `⌘N` new note, `⌘F` search, `⌘E` switch mode, `⌘O` open folder (Ctrl on other platforms).
 - Saves are atomic. Unsaved edits prompt to Save / Discard / Cancel before switching notes, folders, or quitting. External edits reload clean notes; if a note changes or disappears while you're editing, both versions are kept until you choose.
 - Follows the system appearance; the sidebar toggles Light / Dark. Session state (last folder, note, pane widths, appearance) lives in `~/Library/Application Support/Marginalia/` on macOS.
 
-Building on Linux needs the X11/Wayland, xkbcommon, and fontconfig development packages. The published `md` CLI does not depend on any of this.
+Building with desktop support on Linux requires the X11/Wayland, xkbcommon, and fontconfig development packages. Use `cargo install md` for a terminal-only install.
 
 ## License
 
