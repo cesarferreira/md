@@ -1,4 +1,5 @@
 /target
+/desktop/target/
 Cargo.lock
 .DS_Store
 *.log
