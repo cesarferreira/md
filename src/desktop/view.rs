@@ -14,15 +14,6 @@ use super::theme::Palette;
 
 pub(crate) type Click = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
-fn top_inset() -> gpui_kit::Pixels {
-    // Room for the transparent macOS titlebar and traffic lights.
-    if cfg!(target_os = "macos") {
-        px(44.)
-    } else {
-        px(14.)
-    }
-}
-
 fn one_line(el: Div, text: impl Into<SharedString>) -> Div {
     el.overflow_hidden()
         .whitespace_nowrap()
@@ -173,7 +164,7 @@ impl Marginalia {
             .flex()
             .flex_col()
             .bg(p.sidebar_bg)
-            .pt(top_inset())
+            .pt(px(14.))
             // Visible keyboard focus: an indigo inner edge while the tree has focus.
             .border_2()
             .border_color(if focused { p.accent } else { p.sidebar_bg })
@@ -339,7 +330,7 @@ impl Marginalia {
         let newest_first = self.workspace.as_ref().is_none_or(|ws| ws.newest_first);
 
         let header = div()
-            .pt(top_inset())
+            .pt(px(14.))
             .px(px(16.))
             .pb(px(10.))
             .flex()

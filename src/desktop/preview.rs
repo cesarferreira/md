@@ -371,7 +371,7 @@ fn render_list_item(
             .into_any_element(),
     };
 
-    let mut content = div().flex().flex_col().gap(px(6.)).flex_1();
+    let mut content = div().flex().flex_col().gap(px(6.)).flex_1().min_w_0();
     for (sub_idx, section) in item.blocks.iter().enumerate() {
         if let Some(el) =
             render_section(section, idx * 50 + sub_idx + 1, base_dir, palette, on_link)

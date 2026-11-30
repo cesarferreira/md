@@ -72,6 +72,7 @@ pub struct Marginalia {
     pub(crate) expanded: HashSet<PathBuf>,
     pub(crate) search: Entity<InputState>,
     pub(crate) editor: Entity<EditorState>,
+    pub(crate) preview_scroll: gpui_kit::ScrollHandle,
     pub(crate) buffer: Option<NoteBuffer>,
     pub(crate) mode: Mode,
     preview_cache: Option<(String, Rc<Document>)>,
@@ -155,6 +156,7 @@ impl Marginalia {
             expanded: HashSet::new(),
             search,
             editor,
+            preview_scroll: gpui_kit::ScrollHandle::new(),
             buffer: None,
             mode: Mode::Preview,
             preview_cache: None,
@@ -452,6 +454,8 @@ impl Marginalia {
         match NoteBuffer::open(path) {
             Ok(buffer) => {
                 let text = buffer.text().to_owned();
+                self.preview_scroll
+                    .set_offset(gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)));
                 self.buffer = Some(buffer);
                 self.status = None;
                 self.editor

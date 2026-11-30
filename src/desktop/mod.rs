@@ -6,7 +6,7 @@ mod view;
 
 use gpui_kit::{
     App, AppContext as _, Bounds, KeyBinding, Menu, MenuItem, TitlebarOptions, WindowBounds,
-    WindowOptions, point, px, size,
+    WindowOptions, px, size,
 };
 
 use self::app::*;
@@ -77,9 +77,9 @@ pub(super) fn run() {
                     cx,
                 ))),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Marginalia".into()),
-                    appears_transparent: cfg!(target_os = "macos"),
-                    traffic_light_position: Some(point(px(18.), px(18.))),
+                    title: Some("Marginalia · GPUI".into()),
+                    appears_transparent: false,
+                    traffic_light_position: None,
                 }),
                 window_min_size: Some(size(px(760.), px(480.))),
                 ..Default::default()

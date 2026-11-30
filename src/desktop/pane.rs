@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use gpui_kit::component::input::Editor;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{Icon, IconName};
 use gpui_kit::{
     AnyElement, App, Context, FocusHandle, Focusable, FontWeight, InteractiveElement as _,
@@ -144,10 +145,11 @@ impl Marginalia {
                     let _ = weak.update(cx, |this, cx| this.handle_link(nav, window, cx));
                 });
                 let doc = self.preview_doc().unwrap_or_default();
-                div()
+                let scroll = div()
                     .id("preview-scroll")
                     .size_full()
                     .overflow_y_scroll()
+                    .track_scroll(&self.preview_scroll)
                     .flex()
                     .justify_center()
                     .child(
@@ -170,7 +172,12 @@ impl Marginalia {
                                     .pt(px(6.))
                                     .child(render_document(&doc, &base_dir, p, on_link)),
                             ),
-                    )
+                    );
+                div()
+                    .size_full()
+                    .relative()
+                    .child(scroll)
+                    .vertical_scrollbar(&self.preview_scroll)
                     .into_any_element()
             }
         };
