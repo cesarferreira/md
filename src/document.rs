@@ -5,7 +5,7 @@ use std::path::Path;
 use comrak::nodes::{AlertType, AstNode, ListType, NodeValue, TableAlignment};
 use comrak::{Arena, Options, parse_document};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Document {
     pub blocks: Vec<Section>,
 }
@@ -184,6 +184,148 @@ pub fn is_markdown_path(path: &Path) -> bool {
             .as_deref(),
         Some("md" | "markdown" | "mdown" | "mkd")
     )
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Summary {
+    pub title: String,
+    pub excerpt: String,
+}
+
+pub fn summarize(markdown: &str, fallback_title: &str) -> Summary {
+    parse(markdown).summary(fallback_title)
+}
+
+impl Document {
+    pub fn summary(&self, fallback_title: &str) -> Summary {
+        let mut front_title = None;
+        let mut heading_title = None;
+        let mut lines = Vec::new();
+        collect_summary_parts(
+            &self.blocks,
+            &mut front_title,
+            &mut heading_title,
+            &mut lines,
+        );
+
+        let fallback = collapse_whitespace(fallback_title);
+        let title = front_title
+            .or(heading_title)
+            .or_else(|| (!fallback.is_empty()).then(|| fallback.clone()))
+            .or_else(|| lines.first().cloned())
+            .unwrap_or_else(|| "Untitled".to_owned());
+
+        let excerpt = lines
+            .into_iter()
+            .find(|line| !line.eq_ignore_ascii_case(&title))
+            .unwrap_or_default();
+
+        Summary { title, excerpt }
+    }
+}
+
+fn collect_summary_parts(
+    sections: &[Section],
+    front_title: &mut Option<String>,
+    heading_title: &mut Option<String>,
+    lines: &mut Vec<String>,
+) {
+    for section in sections {
+        match &section.block {
+            Block::FrontMatter(matter) => {
+                if front_title.is_none() {
+                    *front_title = extract_front_matter_title(matter);
+                }
+            }
+            Block::Heading { inlines, .. } => {
+                let text = collapse_whitespace(&plain(inlines));
+                if !text.is_empty() {
+                    if heading_title.is_none() {
+                        *heading_title = Some(text);
+                    } else {
+                        lines.push(text);
+                    }
+                }
+            }
+            Block::Paragraph(inlines) => {
+                let text = collapse_whitespace(&plain(inlines));
+                if !text.is_empty() {
+                    lines.push(text);
+                }
+            }
+            Block::Center(inner) | Block::Quote(inner) | Block::Footnote { blocks: inner, .. } => {
+                collect_summary_parts(inner, front_title, heading_title, lines);
+            }
+            Block::Details {
+                summary, blocks, ..
+            } => {
+                let text = collapse_whitespace(&plain(summary));
+                if !text.is_empty() {
+                    lines.push(text);
+                }
+                collect_summary_parts(blocks, front_title, heading_title, lines);
+            }
+            Block::Alert { blocks, .. } => {
+                collect_summary_parts(blocks, front_title, heading_title, lines);
+            }
+            Block::List { items, .. } => {
+                for item in items {
+                    collect_summary_parts(&item.blocks, front_title, heading_title, lines);
+                }
+            }
+            Block::Code { literal, .. } => {
+                if let Some(first_line) = literal
+                    .lines()
+                    .map(collapse_whitespace)
+                    .find(|l| !l.is_empty())
+                {
+                    lines.push(first_line);
+                }
+            }
+            Block::Table { header, rows, .. } => {
+                for row in std::iter::once(header).chain(rows.iter()) {
+                    let line = row
+                        .iter()
+                        .map(|cell| collapse_whitespace(&plain(cell)))
+                        .filter(|cell| !cell.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" · ");
+                    if !line.is_empty() {
+                        lines.push(line);
+                        break;
+                    }
+                }
+            }
+            Block::Images(images) => {
+                if let Some(alt) = images
+                    .iter()
+                    .map(|img| collapse_whitespace(&img.alt))
+                    .find(|alt| !alt.is_empty())
+                {
+                    lines.push(alt);
+                }
+            }
+            Block::Rule => {}
+        }
+    }
+}
+
+fn extract_front_matter_title(matter: &str) -> Option<String> {
+    for line in matter.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("title:") {
+            let value = rest.trim().trim_matches(['"', '\'']);
+            let clean = collapse_whitespace(value);
+            if !clean.is_empty() {
+                return Some(clean);
+            }
+        }
+    }
+    None
+}
+
+fn collapse_whitespace(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn write_plain(inlines: &[Inline], out: &mut String) {
@@ -1128,5 +1270,38 @@ fn main() {}
             &section.block,
             Block::Details { summary, .. } if matches!(summary.first(), Some(Inline::Strong(_)))
         )));
+    }
+
+    #[test]
+    fn summarizes_title_and_excerpt_from_markdown() {
+        let summary = summarize(
+            "# Field Notes
+
+The city is quieter before the shops open.
+
+- [ ] Bring a notebook
+",
+            "field-notes",
+        );
+        assert_eq!(summary.title, "Field Notes");
+        assert_eq!(
+            summary.excerpt,
+            "The city is quieter before the shops open."
+        );
+
+        let fallback = summarize(
+            "Loose thoughts, possible directions.
+",
+            "Small ideas",
+        );
+        assert_eq!(fallback.title, "Small ideas");
+        assert_eq!(fallback.excerpt, "Loose thoughts, possible directions.");
+
+        let front_matter = summarize(
+            "---\ntitle: 'Reading List'\n---\n\n# Reading List\n\nBooks, papers, and essays to follow.\n",
+            "reading",
+        );
+        assert_eq!(front_matter.title, "Reading List");
+        assert_eq!(front_matter.excerpt, "Books, papers, and essays to follow.");
     }
 }

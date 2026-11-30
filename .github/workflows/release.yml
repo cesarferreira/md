@@ -44,7 +44,16 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
-      - name: Build
+      - name: Build the macOS app and CLI
+        if: runner.os == 'macOS'
+        run: cargo build --release --manifest-path desktop/Cargo.toml --target-dir target --target ${{ matrix.target }}
+
+      - name: Create the macOS installer
+        if: runner.os == 'macOS'
+        run: sh desktop/macos.sh package "target/${{ matrix.target }}/release" "md-${{ matrix.target }}.pkg"
+
+      - name: Build terminal preview
+        if: runner.os != 'macOS'
         run: cargo build --release --target ${{ matrix.target }}
 
       - name: Package (Unix)

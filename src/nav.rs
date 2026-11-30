@@ -52,7 +52,7 @@ pub fn resolve_link(dest: &str, base_dir: &Path) -> Option<Nav> {
     })
 }
 
-pub(crate) fn percent_decode(value: &str) -> String {
+pub fn percent_decode(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;

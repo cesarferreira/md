@@ -3,10 +3,11 @@ name = "md"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Preview Markdown with kitty graphics"
+description = "Open Markdown in a desktop workspace or preview it in your terminal"
 license = "MIT"
 authors = ["Cesar Ferreira"]
 repository = "https://github.com/cesarferreira/md"
+exclude = ["desktop/", "src/desktop/"]
 
 [[bin]]
 name = "md"

@@ -1,7 +1,7 @@
 <div align="center">
   <h1>md</h1>
 
-  <p><strong>Preview Markdown with kitty graphics</strong></p>
+  <p><strong>Browse and edit Markdown on the desktop or preview it in your terminal</strong></p>
 
   <p>
     <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
@@ -21,55 +21,33 @@
 
 ## Install
 
-Requires [Rust](https://rustup.rs) **1.85+** and `~/.cargo/bin` on your `PATH`.
+On macOS, download the `.pkg` for Apple silicon (`aarch64`) or Intel (`x86_64`) and open it in Finder. It installs `md.app` in `/Applications` and the `md` command in `/usr/local/bin`. Find **md** in Spotlight or your app launcher. [GitHub releases](https://github.com/cesarferreira/md/releases)
 
-```bash
-cargo install md
-```
+From a checkout on macOS, run `make install-release` with a recent stable Rust toolchain. This installs `md.app` in `~/Applications` and the command in `~/.cargo/bin` by default. Run `make install` for a debug build.
 
-Verify:
-
-```bash
-md --help
-```
-
-<details>
-<summary><strong>Build from source</strong> — for development or unreleased changes</summary>
-
-```bash
-git clone https://github.com/cesarferreira/md.git
-cd md
-cargo install --path . --locked
-# or
-make install-release
-```
-
-Debug install (faster compile, larger binary):
-
-```bash
-make install
-```
-
-Run without installing:
-
-```bash
-make build-release
-./target/release/md
-```
-
-</details>
+For a terminal-only build, run `cargo install md` and make sure `~/.cargo/bin` is on your `PATH`.
 
 <a id="quickstart"></a>
 ## Quickstart
 
-`md` renders a Markdown file into the terminal with the kitty graphics protocol. It works in kitty, Ghostty, WezTerm, and any other terminal that speaks that protocol.
-
 ```bash
-md README.md
-md < README.md
+md README.md           # Open a file in the desktop app
+md ~/Notes            # Open a folder of notes
+md                    # Reopen the last desktop workspace
+md --tui README.md     # Preview a file in the terminal
+md --tui < README.md   # Preview Markdown piped to stdin
 ```
 
-`j`/`k` scroll, click a link, drag and press `y` to copy, `+`/`-` zoom, `?` lists every key, `q` quits. Saving the file updates the preview, scrolls to the first block that changed, and marks it. `--theme dark|light|auto` follows the terminal background by default. Remote images such as badges are fetched in the background and cached, so the next open shows them immediately.
+The terminal preview uses the kitty graphics protocol and works in kitty, Ghostty, and WezTerm. Use `j`/`k` to scroll, drag and press `y` to copy, and press `?` to see all shortcuts. Saving the file updates the preview and marks the first changed block. The theme follows the terminal background by default. Override it with `--theme dark|light|auto`. Remote images are fetched in the background and cached.
+
+## Desktop workspace
+
+The desktop app opens Markdown notes in place. From a checkout, run `make desktop` to launch it without installing.
+
+- Sidebar with **All notes** and real folders under **Collections**; a note list with title, excerpt, and modified date; search across filenames, titles, and text.
+- **Source / Preview** editor: `⌘S` save, `⌘N` new note, `⌘F` search, `⌘E` switch mode, `⌘O` open folder (Ctrl on other platforms).
+- Saves are atomic. Unsaved edits prompt to Save / Discard / Cancel before switching notes, folders, or quitting. External edits reload clean notes; if a note changes or disappears while you're editing, both versions are kept until you choose.
+- Follows the system appearance. Use the sidebar to switch to Light or Dark. The app stores the last folder, selected note, pane widths, and appearance in `~/Library/Application Support/md/` on macOS.
 
 ## License
 
