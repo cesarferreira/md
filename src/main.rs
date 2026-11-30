@@ -1,13 +1,12 @@
-mod change;
-mod document;
 mod fasttext;
 mod images;
-mod nav;
 mod page;
 mod pager;
 mod protocol;
 mod render;
 mod terminal;
+
+pub use md::{change, document, nav};
 
 use std::fs;
 use std::io::{self, IsTerminal, Read};

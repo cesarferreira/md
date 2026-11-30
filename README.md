@@ -71,6 +71,21 @@ md < README.md
 
 `j`/`k` scroll, click a link, drag and press `y` to copy, `+`/`-` zoom, `?` lists every key, `q` quits. Saving the file updates the preview, scrolls to the first block that changed, and marks it. `--theme dark|light|auto` follows the terminal background by default. Remote images such as badges are fetched in the background and cached, so the next open shows them immediately.
 
+## Marginalia (desktop, preview)
+
+`marginalia/` is a macOS-first desktop companion built with [GPUI](https://gpui.rs) and [GPUI Kit](https://gpui-kit.com). It opens an existing folder of Markdown notes — nothing is imported or moved — and shares `md`'s parser, so both read the same files the same way.
+
+```bash
+make marginalia            # or: cargo run -p marginalia
+```
+
+- Sidebar with **All notes** and real folders under **Collections**; a note list with title, excerpt, and modified date; search across filenames, titles, and text.
+- **Source / Preview** editor: `⌘S` save, `⌘N` new note, `⌘F` search, `⌘E` switch mode, `⌘O` open folder (Ctrl on other platforms).
+- Saves are atomic. Unsaved edits prompt to Save / Discard / Cancel before switching notes, folders, or quitting. External edits reload clean notes; if a note changes or disappears while you're editing, both versions are kept until you choose.
+- Follows the system appearance; the sidebar toggles Light / Dark. Session state (last folder, note, pane widths, appearance) lives in `~/Library/Application Support/Marginalia/` on macOS.
+
+Building on Linux needs the X11/Wayland, xkbcommon, and fontconfig development packages. The published `md` CLI does not depend on any of this.
+
 ## License
 
 MIT

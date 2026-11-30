@@ -1,3 +1,7 @@
+[workspace]
+members = [".", "marginalia"]
+default-members = ["."]
+
 [package]
 name = "md"
 version = "0.1.0"

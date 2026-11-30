@@ -1,4 +1,4 @@
-.PHONY: all build build-release install install-release clean test check fmt lint run demo release
+.PHONY: all build build-release install install-release clean test check fmt lint run demo release marginalia marginalia-release
 
 LEVEL ?= minor
 
@@ -46,6 +46,14 @@ lint:
 # Run with arguments (usage: make run ARGS="--hello")
 run:
 	cargo run -- $(ARGS)
+
+# Run the Marginalia desktop app (macOS-first GPUI workspace)
+marginalia:
+	cargo run -p marginalia
+
+# Build an optimized Marginalia binary
+marginalia-release:
+	cargo build -p marginalia --release
 
 # Quick demo
 demo: install
