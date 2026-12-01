@@ -16,6 +16,7 @@
     &nbsp;·&nbsp;
     <a href="#quickstart">Quickstart</a>
   </p>
+  <img src="docs/desktop-preview.jpg" alt="md on macOS showing the Field Notes demo workspace, with collections, a note list, and a rendered Markdown preview">
 </div>
 
 ---
