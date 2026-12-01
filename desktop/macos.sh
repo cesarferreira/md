@@ -18,7 +18,13 @@ trap 'exit 1' HUP INT TERM
 
 app=$stage/apps/md.app
 plist=$app/Contents/Info.plist
-install -d "$app/Contents/MacOS"
+iconset=$stage/AppIcon.iconset
+install -d "$app/Contents/MacOS" "$app/Contents/Resources" "$iconset"
+for size in 16 32 128 256 512; do
+    /usr/bin/sips -Z "$size" "$script_dir/app-icon.png" --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    /usr/bin/sips -Z "$((size * 2))" "$script_dir/app-icon.png" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+/usr/bin/iconutil -c icns -o "$app/Contents/Resources/AppIcon.icns" "$iconset"
 install -m 755 "$binary" "$app/Contents/MacOS/md"
 install -m 644 "$script_dir/Info.plist" "$plist"
 /usr/bin/plutil -insert CFBundleShortVersionString -string "$bundle_version" "$plist"

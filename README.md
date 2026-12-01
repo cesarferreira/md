@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="desktop/app-icon.png" alt="md app icon" width="128">
   <h1>md</h1>
 
   <p><strong>Browse and edit Markdown on the desktop or preview it in your terminal</strong></p>

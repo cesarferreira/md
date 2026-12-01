@@ -8,6 +8,8 @@
     <string>md</string>
     <key>CFBundleIdentifier</key>
     <string>com.github.cesarferreira.md</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon.icns</string>
     <key>CFBundleName</key>
     <string>md</string>
     <key>CFBundlePackageType</key>
