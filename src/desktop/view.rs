@@ -176,7 +176,7 @@ fn collection_row(s: &State, entry: SidebarRow, p: Palette) -> El {
     let is_all = entry.scope == CollectionScope::AllNotes;
     let scope = entry.scope.clone();
     let mut item = row()
-        .key(key.clone())
+        .key(key)
         .min_w(0.0)
         .h(32.0)
         .center_y()
@@ -198,8 +198,7 @@ fn collection_row(s: &State, entry: SidebarRow, p: Palette) -> El {
         .label(format!("{}, {} notes", entry.name, entry.count))
         .focusable(true)
         .on_press_tx(move |s: &mut State, tx| {
-            s.scope = scope.clone();
-            tx.focus(key.clone(), false);
+            s.select_collection(scope.clone(), false, tx);
         });
     if let CollectionScope::Folder(path) = entry.scope {
         let disclosure = if entry.has_children {
@@ -595,6 +594,7 @@ fn unsaved_prompt(p: Palette) -> El {
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::PathBuf;
 
     use md::workspace::Workspace;
     use rune::{Env, GesturePhase, Runtime, WheelEvent};
@@ -609,6 +609,54 @@ mod tests {
         rt.frame(0.02);
         rt.settle_all();
         rt.frame(0.0);
+    }
+
+    #[test]
+    fn selecting_a_collection_opens_its_own_readme() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let folder = PathBuf::from("ideas");
+        let nested = folder.join("worktree");
+        fs::create_dir_all(root.join(&nested)).unwrap();
+        let readme = root.join(&nested).join("readme.md");
+        let other = root.join("README.md");
+        fs::write(&readme, "# Worktree overview\n").unwrap();
+        fs::write(&other, "# Workspace overview\n").unwrap();
+
+        let mut state = State::new(None);
+        state.workspace = Some(Workspace::open(root).unwrap());
+        state.expanded.insert(folder.clone());
+        let mut rt = Runtime::new(state, render, (1240.0, 800.0), Env::new(false, 1.0));
+        rt.frame(0.0);
+
+        click(&mut rt, "all-notes");
+        click(&mut rt, &collection_key(&CollectionScope::Folder(folder)));
+        assert!(rt.find("note-content").is_none());
+
+        let collection = collection_key(&CollectionScope::Folder(nested));
+        click(&mut rt, &collection);
+        assert!(rt.find("heading-worktree-overview").is_some());
+        assert!(rt.find(&note_key(&other)).is_none());
+
+        click(&mut rt, "all-notes");
+        click(&mut rt, &note_key(&other));
+        click(&mut rt, "source-mode");
+        click(&mut rt, "editor");
+        rt.paste("draft");
+        rt.frame(0.02);
+
+        click(&mut rt, &collection);
+        assert!(rt.find("unsaved-dialog").is_some());
+        click(&mut rt, "cancel");
+        assert!(rt.find(&note_key(&other)).is_some());
+        assert!(rt.find("editor").is_some());
+
+        click(&mut rt, &collection);
+        click(&mut rt, "save");
+        assert!(fs::read_to_string(&other).unwrap().contains("draft"));
+        click(&mut rt, "preview-mode");
+        assert!(rt.find("heading-worktree-overview").is_some());
+        assert!(rt.find(&note_key(&other)).is_none());
     }
 
     #[test]

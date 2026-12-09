@@ -28,6 +28,11 @@ pub(super) enum Mode {
 pub(super) enum Intent {
     OpenFolder(PathBuf),
     OpenNote(PathBuf),
+    SelectCollection {
+        scope: CollectionScope,
+        readme: Option<PathBuf>,
+        keyboard: bool,
+    },
     NewNote,
     Close,
     Quit,
@@ -439,7 +444,7 @@ impl State {
         {
             return;
         }
-        if self.is_dirty() {
+        if self.is_dirty() && !matches!(&intent, Intent::SelectCollection { readme: None, .. }) {
             self.pending = Some(intent);
         } else {
             self.apply(intent, tx);
@@ -450,6 +455,21 @@ impl State {
         match intent {
             Intent::OpenFolder(path) => self.load_workspace(path, None),
             Intent::OpenNote(path) => self.open_note(&path, tx),
+            Intent::SelectCollection {
+                scope,
+                readme,
+                keyboard,
+            } => {
+                let key = super::view::collection_key(&scope);
+                self.scope = scope;
+                if let Some(path) = readme {
+                    self.open_note(&path, tx);
+                }
+                tx.focus(key.clone(), keyboard);
+                if keyboard {
+                    tx.scroll_into_view(key);
+                }
+            }
             Intent::NewNote => self.create_note(tx),
             Intent::Close => tx.close_window(),
             Intent::Quit => tx.quit(),
@@ -514,6 +534,33 @@ impl State {
             Some(Nav::Scroll(anchor)) => tx.scroll_into_view(format!("heading-{anchor}")),
             None => {}
         }
+    }
+
+    pub fn select_collection(&mut self, scope: CollectionScope, keyboard: bool, tx: &mut Tx) {
+        let readme = match (&self.workspace, &scope) {
+            (Some(workspace), CollectionScope::Folder(folder)) => workspace
+                .notes
+                .iter()
+                .filter(|note| {
+                    &note.folder_rel == folder && note.file_name.eq_ignore_ascii_case("README.md")
+                })
+                .min_by_key(|note| (note.file_name != "README.md", &note.file_name))
+                .filter(|note| {
+                    self.buffer
+                        .as_ref()
+                        .is_none_or(|buffer| buffer.path != note.path)
+                })
+                .map(|note| note.path.clone()),
+            _ => None,
+        };
+        self.request(
+            Intent::SelectCollection {
+                scope,
+                readme,
+                keyboard,
+            },
+            tx,
+        );
     }
 
     pub fn sidebar_rows(&self) -> Vec<SidebarRow> {
@@ -591,23 +638,23 @@ impl State {
                     } else {
                         selected.saturating_sub(1)
                     };
-                    self.scope = rows[next.min(rows.len() - 1)].scope.clone();
-                    let key = super::view::collection_key(&self.scope);
-                    tx.focus(key.clone(), true);
-                    tx.scroll_into_view(key);
+                    let scope = &rows[next.min(rows.len() - 1)].scope;
+                    if self.scope != *scope {
+                        self.select_collection(scope.clone(), true, tx);
+                    }
                 }
                 Key::Left | Key::Right => {
                     if let CollectionScope::Folder(path) = &self.scope {
                         if event.key == Key::Right {
                             self.expanded.insert(path.clone());
                         } else if !self.expanded.remove(path) {
-                            self.scope = path
+                            let scope = path
                                 .parent()
                                 .filter(|p| !p.as_os_str().is_empty())
                                 .map_or(CollectionScope::AllNotes, |p| {
                                     CollectionScope::Folder(p.to_owned())
                                 });
-                            tx.focus(super::view::collection_key(&self.scope), true);
+                            self.select_collection(scope, true, tx);
                         }
                     }
                 }

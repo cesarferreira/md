@@ -47,6 +47,7 @@ The terminal preview uses the kitty graphics protocol and works in kitty, Ghostt
 The desktop app opens Markdown notes in place. From a checkout, run `make desktop` to launch it without installing.
 
 - Sidebar with **All notes** and real folders under **Collections**; a note list with title, excerpt, and modified date; search across filenames, titles, and text.
+- Select a collection to open its `README.md` in the right pane if the file is directly inside that folder.
 - **Source / Preview** editor: `⌘S` save, `⌘N` new note, `⌘F` search, `⌘E` switch mode, `⌘O` open folder (Ctrl on other platforms).
 - Saves are atomic. Unsaved edits prompt to Save / Discard / Cancel before switching notes, folders, or quitting. External edits reload clean notes; if a note changes or disappears while you're editing, both versions are kept until you choose.
 - Follows the system appearance. Use the sidebar to switch to Light or Dark. The app stores the last folder, selected note, pane widths, and appearance in `~/Library/Application Support/md/` on macOS.
