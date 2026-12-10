@@ -2,12 +2,11 @@
 set -eu
 
 if [ "$#" -lt 3 ]; then
-    printf '%s\n' 'Usage: macos.sh install BUILD_DIR APP_DIR BIN_DIR' '       macos.sh package BUILD_DIR OUTPUT.pkg' >&2
+    printf '%s\n' 'Usage: macos.sh install APP_DIR BIN_DIR [--debug]' '       macos.sh package BUILD_DIR OUTPUT.pkg' >&2
     exit 2
 fi
 
 mode=$1
-binary=$2/md
 script_dir=$(cd "$(dirname "$0")" && pwd)
 bundle_id=com.github.cesarferreira.md
 version=$(awk -F '"' '/^version = "/ {print $2; exit}' "$script_dir/../Cargo.toml")
@@ -15,6 +14,17 @@ bundle_version=${version%%[-+]*}
 stage=$(mktemp -d "${TMPDIR:-/tmp}/md-macos.XXXXXXXX")
 trap 'rm -R "$stage"' EXIT
 trap 'exit 1' HUP INT TERM
+
+if [ "$mode" = install ]; then
+    app_dir=$2
+    bin_dir=$3
+    shift 3
+    # Keep Cargo from suggesting the temporary bin directory be added to PATH.
+    PATH="$PATH:$stage/bin" cargo install --path "$script_dir" --bin md --locked --no-track --root "$stage" "$@"
+    binary=$stage/bin/md
+else
+    binary=$2/md
+fi
 
 app=$stage/apps/md.app
 plist=$app/Contents/Info.plist
@@ -33,8 +43,6 @@ install -m 644 "$script_dir/Info.plist" "$plist"
 
 case "$mode" in
     install)
-        app_dir=$3
-        bin_dir=${4:?missing CLI install directory}
         destination=$app_dir/md.app
         if [ -e "$destination" ] || [ -L "$destination" ]; then
             installed_id=$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$destination/Contents/Info.plist" 2>/dev/null || true)

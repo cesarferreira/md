@@ -38,6 +38,8 @@ jobs:
   desktop:
     name: Desktop (macOS)
     runs-on: macos-15
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -48,7 +50,7 @@ jobs:
       - name: Cache cargo build
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: desktop
+          workspaces: desktop -> ../target
       - name: Format check
         run: cargo fmt --manifest-path desktop/Cargo.toml -- --check
       - name: Clippy
@@ -58,8 +60,10 @@ jobs:
       - name: Build and stage the macOS install
         run: |
           make install APP_DIR="$RUNNER_TEMP/Applications" BIN_DIR="$RUNNER_TEMP/bin"
+          test ! -e desktop/target
+          cmp "$CARGO_TARGET_DIR/debug/md" "$RUNNER_TEMP/bin/md"
           /usr/bin/plutil -lint "$RUNNER_TEMP/Applications/md.app/Contents/Info.plist"
           /usr/bin/codesign --verify --strict "$RUNNER_TEMP/Applications/md.app"
           "$RUNNER_TEMP/bin/md" --help
-          sh desktop/macos.sh package desktop/target/debug "$RUNNER_TEMP/md.pkg"
+          sh desktop/macos.sh package "$RUNNER_TEMP/bin" "$RUNNER_TEMP/md.pkg"
           /usr/sbin/pkgutil --payload-files "$RUNNER_TEMP/md.pkg"

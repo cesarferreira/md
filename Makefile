@@ -3,8 +3,6 @@
 LEVEL ?= minor
 APP_DIR ?= $(HOME)/Applications
 BIN_DIR ?= $(if $(CARGO_HOME),$(CARGO_HOME),$(HOME)/.cargo)/bin
-DESKTOP_TARGET_DIR ?= desktop/target
-DESKTOP_BUILD = cargo build --manifest-path desktop/Cargo.toml --target-dir "$(DESKTOP_TARGET_DIR)"
 
 # Default target
 all: check build test
@@ -19,12 +17,10 @@ build-release:
 
 ifeq ($(shell uname -s),Darwin)
 install:
-	$(DESKTOP_BUILD)
-	sh desktop/macos.sh install "$(DESKTOP_TARGET_DIR)/debug" "$(APP_DIR)" "$(BIN_DIR)"
+	sh desktop/macos.sh install "$(APP_DIR)" "$(BIN_DIR)" --debug
 
 install-release:
-	$(DESKTOP_BUILD) --release
-	sh desktop/macos.sh install "$(DESKTOP_TARGET_DIR)/release" "$(APP_DIR)" "$(BIN_DIR)"
+	sh desktop/macos.sh install "$(APP_DIR)" "$(BIN_DIR)"
 else
 install:
 	CARGO_INCREMENTAL=0 cargo install --path . --locked --bins --debug --force
@@ -65,7 +61,7 @@ desktop:
 
 # Build an optimized md binary with desktop support
 desktop-release:
-	$(DESKTOP_BUILD) --release
+	cargo build --manifest-path desktop/Cargo.toml --release
 
 # Quick demo
 demo: install
