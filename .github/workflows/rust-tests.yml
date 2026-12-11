@@ -61,7 +61,7 @@ jobs:
         run: |
           make install APP_DIR="$RUNNER_TEMP/Applications" BIN_DIR="$RUNNER_TEMP/bin"
           test ! -e desktop/target
-          cmp "$CARGO_TARGET_DIR/debug/md" "$RUNNER_TEMP/bin/md"
+          cmp "$CARGO_TARGET_DIR/release/md" "$RUNNER_TEMP/bin/md"
           /usr/bin/plutil -lint "$RUNNER_TEMP/Applications/md.app/Contents/Info.plist"
           /usr/bin/codesign --verify --strict "$RUNNER_TEMP/Applications/md.app"
           "$RUNNER_TEMP/bin/md" --help

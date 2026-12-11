@@ -25,7 +25,7 @@
 
 On macOS, download the `.pkg` for Apple silicon (`aarch64`) or Intel (`x86_64`) and open it in Finder. It installs `md.app` in `/Applications` and the `md` command in `/usr/local/bin`. Find **md** in Spotlight or your app launcher. [GitHub releases](https://github.com/cesarferreira/md/releases)
 
-From a checkout on macOS, run `make install-release` with a recent stable Rust toolchain. This installs `md.app` in `~/Applications` and the command in `~/.cargo/bin` by default. Run `make install` for a debug build. Both commands use Cargo's configured target directory.
+From a checkout on macOS, run `make install` with a recent stable Rust toolchain. This installs `md.app` in `~/Applications` and the command in `~/.cargo/bin` by default. The build uses Cargo's configured target directory.
 
 For a terminal-only build, run `cargo install md` and make sure `~/.cargo/bin` is on your `PATH`.
 

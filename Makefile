@@ -1,4 +1,4 @@
-.PHONY: all build build-release install install-release clean test check fmt lint run demo release desktop desktop-release
+.PHONY: all build build-release install clean test check fmt lint run demo release desktop desktop-release
 
 LEVEL ?= minor
 APP_DIR ?= $(HOME)/Applications
@@ -17,15 +17,9 @@ build-release:
 
 ifeq ($(shell uname -s),Darwin)
 install:
-	sh desktop/macos.sh install "$(APP_DIR)" "$(BIN_DIR)" --debug
-
-install-release:
 	sh desktop/macos.sh install "$(APP_DIR)" "$(BIN_DIR)"
 else
 install:
-	CARGO_INCREMENTAL=0 cargo install --path . --locked --bins --debug --force
-
-install-release:
 	CARGO_INCREMENTAL=0 cargo install --path . --locked --bins --force
 endif
 
