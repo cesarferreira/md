@@ -2,20 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
-## [unreleased]
+## [0.2.0] - 2026-12-18
 
 ### 🚀 Features
 
-- Open a collection's `README.md` when selecting it in the sidebar.
-- Play videos (`.mp4`, `.m4v`, `.mov`, `.webm`) in the desktop preview from `![](clip.mp4)` or `<video src>`; click to play or pause.
-- Show remote images in the desktop preview, and keep large animated GIFs moving instead of freezing on the first frame.
+- Open collection READMEs from the sidebar
+- Make install use the release recipe
+- Play videos and remote or large GIFs in the desktop preview
 
-### 🐛 Bug Fixes
+### 💼 Other
 
-- Respect Cargo's configured target directory when building or installing the macOS app from the checkout.
+- Render Markdown to pixels with live reload
+- Removed part of readme
+- Fast text
+- Stop waiting for palette replies at startup
+- Upload the page as tiles and draw scroll bursts once
+- Fix CI: rustfmt and a debug-build overflow in tile placement
+- Add the md desktop app with Rune
+- Add the md app icon
+- Show the desktop app in the README
+- Changed folders of binary
 
-## [0.1.0] - 2026-01-01
+### ⚡ Performance
 
-### 🚀 Features
+- Perf
 
-- Initial release
+### ⚙️ Miscellaneous Tasks
+
+- Scaffold the markdown preview CLI
