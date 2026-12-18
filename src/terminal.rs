@@ -1,9 +1,9 @@
 //! Terminal setup, kitty capability probe, and cleanup.
 
-use std::fs::File;
 use std::io::{self, IsTerminal, Write};
-use std::os::fd::AsRawFd;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(unix)]
+use std::time::Instant;
 
 use crossterm::cursor::{Hide, Show};
 use crossterm::event::{DisableMouseCapture, EnableMouseCapture};
@@ -33,7 +33,13 @@ pub fn attach_tty() -> io::Result<()> {
     if io::stdin().is_terminal() {
         return Ok(());
     }
-    let tty = File::open("/dev/tty")?;
+    reattach_stdin()
+}
+
+#[cfg(unix)]
+fn reattach_stdin() -> io::Result<()> {
+    use std::os::fd::AsRawFd;
+    let tty = std::fs::File::open("/dev/tty")?;
     // SAFETY: `tty` is a live fd and STDIN_FILENO is the process standard input.
     // dup2 replaces the pipe with the terminal so the pager can read keys.
     let rc = unsafe { libc::dup2(tty.as_raw_fd(), libc::STDIN_FILENO) };
@@ -41,6 +47,14 @@ pub fn attach_tty() -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+#[cfg(not(unix))]
+fn reattach_stdin() -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "piped input needs a Unix terminal",
+    ))
 }
 
 pub fn probe() -> io::Result<DisplayInfo> {
@@ -125,6 +139,7 @@ fn cell_size(response: &str, cols: u16, rows: u16) -> (u32, u32) {
     (9, 18)
 }
 
+#[cfg(unix)]
 fn read_reply(timeout: Duration) -> String {
     let mut bytes = Vec::new();
     let start = Instant::now();
@@ -158,6 +173,13 @@ fn read_reply(timeout: Duration) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+/// Terminals here don't answer the kitty probe, so report no support.
+#[cfg(not(unix))]
+fn read_reply(_timeout: Duration) -> String {
+    String::new()
+}
+
+#[cfg(unix)]
 fn response_ready(bytes: &[u8]) -> bool {
     let text = String::from_utf8_lossy(bytes);
     // The device-attributes reply is queried last, so everything the terminal
