@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1] - 2026-12-18
+
+### 🐛 Bug Fixes
+
+- Build the terminal preview on Windows
+- Silence the Unix-only reply helper on Windows
+
+### ⚙️ Miscellaneous Tasks
+
+- Stop building Windows for now
 ## [0.2.0] - 2026-12-18
 
 ### 🚀 Features
