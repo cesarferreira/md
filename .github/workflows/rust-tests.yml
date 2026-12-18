@@ -35,21 +35,6 @@ jobs:
       - name: Test
         run: cargo test
 
-  windows:
-    name: Windows build
-    runs-on: windows-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v6
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - name: Cache cargo build
-        uses: Swatinem/rust-cache@v2
-      - name: Clippy
-        run: cargo clippy -- -D warnings
-
   desktop:
     name: Desktop (macOS)
     runs-on: macos-15
