@@ -824,8 +824,16 @@ struct HtmlScan {
     heading: Option<u8>,
     /// Open block containers, with whether they centre their content.
     containers: Vec<(String, bool)>,
+    /// The `<video>` being read, so its `<source>` children add one player.
+    video: Option<OpenVideo>,
     start_line: u32,
     end_line: u32,
+}
+
+struct OpenVideo {
+    alt: String,
+    width: Option<ImageWidth>,
+    shown: bool,
 }
 
 impl HtmlScan {
@@ -873,6 +881,36 @@ impl HtmlScan {
                             children: vec![image],
                         },
                         None => image,
+                    });
+                }
+            }
+            "video" if closing => self.video = None,
+            "video" => {
+                let alt = attr_value(attrs, "title")
+                    .or_else(|| attr_value(attrs, "aria-label"))
+                    .unwrap_or_else(|| "Video".into());
+                let width = image_width(attrs);
+                let src = attr_value(attrs, "src");
+                let shown = src.is_some();
+                if let Some(dest) = src {
+                    self.para.push(Inline::Image {
+                        alt: alt.clone(),
+                        dest,
+                        width,
+                    });
+                }
+                self.video = Some(OpenVideo { alt, width, shown });
+            }
+            // Only the first source plays; later ones are format fallbacks.
+            "source" => {
+                if let Some(video) = self.video.as_mut().filter(|video| !video.shown)
+                    && let Some(dest) = attr_value(attrs, "src")
+                {
+                    video.shown = true;
+                    self.para.push(Inline::Image {
+                        alt: video.alt.clone(),
+                        dest,
+                        width: video.width,
                     });
                 }
             }
@@ -1163,6 +1201,34 @@ fn main() {}
     #[test]
     fn slug_is_lowercase_and_hyphenated() {
         assert_eq!(slug("Hello, World!"), "hello-world");
+    }
+
+    #[test]
+    fn html_videos_become_media_blocks() {
+        let doc = parse(
+            "<video src=\"demo.mp4\" width=\"640\" title=\"Demo\"><source src=\"demo.webm\"></video>\n\n<video controls>\n  <source src=\"clip.mov\" type=\"video/quicktime\">\n  <source src=\"clip.webm\">\n</video>\n\n<audio><source src=\"song.mp3\"></audio>\n",
+        );
+        let media: Vec<_> = doc
+            .blocks
+            .iter()
+            .filter_map(|section| match &section.block {
+                Block::Images(images) => Some(images.clone()),
+                _ => None,
+            })
+            .flatten()
+            .map(|image| (image.alt, image.dest, image.width))
+            .collect();
+        assert_eq!(
+            media,
+            vec![
+                (
+                    "Demo".into(),
+                    "demo.mp4".into(),
+                    Some(ImageWidth::Px(640.0))
+                ),
+                ("Video".into(), "clip.mov".into(), None),
+            ]
+        );
     }
 
     #[test]

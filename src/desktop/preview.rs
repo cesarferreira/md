@@ -2,14 +2,16 @@
 
 use std::collections::HashSet;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use md::document::{AlertKind, Align, Block, ImageRef, ImageWidth, Inline, Section, plain, slug};
-use md::nav::percent_decode;
 use rune::text::{Link, Span};
-use rune::{Color, El, InlineImage, TextStyle, col, el, row, text};
+use rune::{
+    Color, El, Image, InlineImage, Player, PlayerState, SurfaceFit, TextStyle, col, el, row, text,
+};
 
 use super::app::State;
+use super::media::Media;
 use super::theme::Palette;
 
 const BODY: TextStyle = TextStyle::new(16.0, 400.0).lh(24.0);
@@ -306,28 +308,34 @@ impl<'a> Preview<'a> {
         }
     }
 
-    fn loaded_image(
-        &self,
-        dest: &str,
-        width: Option<ImageWidth>,
-    ) -> Option<(rune::Image, [f32; 2])> {
-        let path = resolve_local_image(dest, self.base_dir)?;
-        let cache = self.state.images.as_ref()?;
-        let image = self
-            .state
-            .preview_images
-            .borrow_mut()
-            .entry(path.clone())
-            .or_insert_with(|| cache.file(path, 720.0, 2.0))
-            .clone();
-        let [intrinsic_w, intrinsic_h] = image.intrinsic_size()?;
+    fn media(&self, dest: &str, width: Option<ImageWidth>) -> Option<(Media, [f32; 2])> {
+        let media = self.state.media.as_ref()?.get(dest, self.base_dir)?;
+        let [intrinsic_w, intrinsic_h] = match &media {
+            Media::Image(image) => image.intrinsic_size()?,
+            // Until the first frame arrives, hold a 16:9 box at the requested width.
+            Media::Video(player) => player
+                .natural_size()
+                .map_or([self.width, self.width * 9.0 / 16.0], |(w, h)| {
+                    [w as f32, h as f32]
+                }),
+        };
+        if intrinsic_w <= 0.0 || intrinsic_h <= 0.0 {
+            return None;
+        }
         let target_w = match width {
             Some(ImageWidth::Px(w)) => w,
             Some(ImageWidth::Percent(percent)) => self.width * percent / 100.0,
             None => intrinsic_w,
         };
         let w = target_w.clamp(1.0, self.width);
-        Some((image, [w, (w * intrinsic_h / intrinsic_w).max(1.0)]))
+        Some((media, [w, (w * intrinsic_h / intrinsic_w).max(1.0)]))
+    }
+
+    fn loaded_image(&self, dest: &str, width: Option<ImageWidth>) -> Option<(Image, [f32; 2])> {
+        match self.media(dest, width)? {
+            (Media::Image(image), size) => Some((image, size)),
+            (Media::Video(_), _) => None,
+        }
     }
 
     fn image(&self, image: &ImageRef) -> El {
@@ -336,24 +344,72 @@ impl<'a> Preview<'a> {
         } else {
             &image.alt
         };
-        let mut element =
-            if let Some((loaded, [w, h])) = self.loaded_image(&image.dest, image.width) {
-                el().size(w, h)
-                    .pixels(loaded.pixels())
-                    .role("img")
-                    .label(label)
-            } else {
-                text(label)
-                    .font(TextStyle::new(13.0, 400.0))
-                    .color(self.palette.text_muted)
-                    .wrap()
-            };
+        let mut element = match self.media(&image.dest, image.width) {
+            Some((Media::Image(loaded), [w, h])) => el()
+                .size(w, h)
+                .pixels(loaded.pixels())
+                .role("img")
+                .label(label),
+            Some((Media::Video(player), [w, h])) => return self.video(player, label, w, h),
+            None => text(label)
+                .font(TextStyle::new(13.0, 400.0))
+                .color(self.palette.text_muted)
+                .wrap(),
+        };
         if let Some(destination) = image.link.clone() {
             element = element
                 .role("link")
                 .label(label)
                 .focusable(true)
                 .on_press_tx(move |s: &mut State, tx| s.follow_link(&destination, tx));
+        }
+        element
+    }
+
+    /// A looping video that plays and pauses on click, with sound while playing.
+    fn video(&self, player: Player, label: &str, w: f32, h: f32) -> El {
+        let playing = player.is_playing();
+        let failed = matches!(player.state(), PlayerState::Failed(_));
+        let mut element = el()
+            .size(w, h)
+            .radius(6.0)
+            .fill(Color::BLACK)
+            .video(&player, SurfaceFit::Fit)
+            .role("button")
+            .label(if playing {
+                format!("Pause {label}")
+            } else {
+                format!("Play {label}")
+            })
+            .focusable(true)
+            .on_press_tx(move |_: &mut State, _| {
+                if player.is_playing() {
+                    player.pause();
+                } else {
+                    player.set_muted(false);
+                    player.play();
+                }
+            });
+        if failed {
+            element = element.center().child(
+                text(format!("Can’t play {label}"))
+                    .font(TextStyle::new(13.0, 400.0))
+                    .color(Color::WHITE.alpha(0.8)),
+            );
+        } else if !playing {
+            let badge = 56.0_f32.min(w).min(h);
+            element = element.child(
+                el().absolute((w - badge) / 2.0, (h - badge) / 2.0)
+                    .size(badge, badge)
+                    .radius(badge / 2.0)
+                    .fill(Color::BLACK.alpha(0.55))
+                    .center()
+                    .child(
+                        text("▶")
+                            .font(TextStyle::new(badge * 0.4, 400.0))
+                            .color(Color::WHITE),
+                    ),
+            );
         }
         element
     }
@@ -374,38 +430,5 @@ impl InlineText {
         self.text.push_str(text);
         style.end = self.text.len() as u32;
         self.spans.push(style);
-    }
-}
-
-/// Resolve local images relative to the note, including escaped spaces in links.
-fn resolve_local_image(dest: &str, base_dir: &Path) -> Option<PathBuf> {
-    let dest = dest.trim();
-    if dest.is_empty()
-        || dest.starts_with("http://")
-        || dest.starts_with("https://")
-        || dest.starts_with("data:")
-    {
-        return None;
-    }
-    let path = base_dir.join(percent_decode(dest));
-    path.is_file().then_some(path)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn local_images_resolve_from_the_note_folder_and_remote_ones_do_not() {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        assert_eq!(
-            resolve_local_image("README%2Emd", &folder),
-            Some(folder.join("README.md"))
-        );
-        assert_eq!(
-            resolve_local_image("https://example.org/image.png", &folder),
-            None
-        );
-        assert_eq!(resolve_local_image("missing-image.png", &folder), None);
     }
 }

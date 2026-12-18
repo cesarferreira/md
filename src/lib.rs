@@ -13,3 +13,5 @@ pub mod workspace;
 
 #[doc(hidden)]
 pub use cli::run as run_cli;
+#[doc(hidden)]
+pub use images::fetch_remote;

@@ -218,6 +218,24 @@ impl ImageStore {
 /// Show a cached image immediately, and fetch a new copy after this age.
 const CACHE_FRESH: Duration = Duration::from_secs(6 * 60 * 60);
 
+/// Fetch a remote file's bytes, preferring a fresh copy from the shared disk
+/// cache and falling back to a stale one when the network fails. Blocks, so
+/// call it off the UI thread.
+pub fn fetch_remote(url: &str) -> Option<Vec<u8>> {
+    let dir = default_cache_dir();
+    let cached = read_cache(&dir, url);
+    if let Some((bytes, true)) = cached {
+        return Some(bytes);
+    }
+    match download(url) {
+        Some(bytes) => {
+            write_cache(&dir, url, &bytes);
+            Some(bytes)
+        }
+        None => cached.map(|(bytes, _)| bytes),
+    }
+}
+
 fn default_cache_dir() -> PathBuf {
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)

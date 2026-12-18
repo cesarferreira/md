@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ### 🚀 Features
 
 - Open a collection's `README.md` when selecting it in the sidebar.
+- Play videos (`.mp4`, `.m4v`, `.mov`, `.webm`) in the desktop preview from `![](clip.mp4)` or `<video src>`; click to play or pause.
+- Show remote images in the desktop preview, and keep large animated GIFs moving instead of freezing on the first frame.
 
 ### 🐛 Bug Fixes
 

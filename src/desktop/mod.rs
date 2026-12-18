@@ -1,4 +1,5 @@
 mod app;
+mod media;
 mod preview;
 mod theme;
 mod view;

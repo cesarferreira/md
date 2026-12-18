@@ -1,5 +1,4 @@
-use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
@@ -11,9 +10,11 @@ use md::workspace::{
     Workspace,
 };
 use rune::{
-    AppHandle, CloseResponse, ColorScheme, FileDialogOptions, Image, ImageCache, Key, KeyEvent,
-    QuitResponse, TextEdit, Tx, Waker,
+    AppHandle, CloseResponse, ColorScheme, FileDialogOptions, Key, KeyEvent, QuitResponse,
+    TextEdit, Tx, Waker,
 };
+
+use super::media::MediaStore;
 
 const POLL_INTERVAL: f64 = 1.5;
 const RESCAN_EVERY: u32 = 4;
@@ -68,8 +69,7 @@ pub(super) struct State {
     pub buffer: Option<NoteBuffer>,
     pub mode: Mode,
     pub preview: Document,
-    pub images: Option<ImageCache>,
-    pub preview_images: RefCell<HashMap<PathBuf, Image>>,
+    pub media: Option<MediaStore>,
     pub details: HashSet<String>,
     pub pending: Option<Intent>,
     next_poll: f64,
@@ -93,8 +93,7 @@ impl State {
             buffer: None,
             mode: Mode::Preview,
             preview: Document::default(),
-            images: None,
-            preview_images: RefCell::default(),
+            media: None,
             details: HashSet::new(),
             pending: None,
             next_poll: 0.0,
@@ -104,7 +103,13 @@ impl State {
     }
 
     pub fn setup(&mut self, wake: Waker) {
-        self.images = Some(ImageCache::new(wake));
+        self.media = Some(MediaStore::new(wake));
+    }
+
+    fn clear_media(&self) {
+        if let Some(media) = &self.media {
+            media.clear();
+        }
     }
 
     pub fn color_scheme(&self) -> ColorScheme {
@@ -284,7 +289,7 @@ impl State {
         self.editor = TextEdit::new(source);
         self.preview = parse(source);
         self.details.clear();
-        self.preview_images.get_mut().clear();
+        self.clear_media();
         tx.set_document_edited(self.is_dirty());
     }
 
@@ -315,7 +320,7 @@ impl State {
             if mode == Mode::Preview {
                 if let Some(buffer) = &self.buffer {
                     self.preview = parse(buffer.text());
-                    self.preview_images.get_mut().clear();
+                    self.clear_media();
                 }
             } else if self.buffer.is_some() {
                 tx.focus("editor", false);
