@@ -13,8 +13,8 @@ use crossterm::terminal::{
 };
 
 use crate::protocol::{
-    delete_image, has_attributes_reply, parse_background, parse_cell_size, parse_palette,
-    parse_window_pixels, probe_query, supports_graphics,
+    delete_image, parse_background, parse_cell_size, parse_palette, parse_window_pixels,
+    probe_query, supports_graphics,
 };
 
 pub struct DisplayInfo {
@@ -184,7 +184,7 @@ fn response_ready(bytes: &[u8]) -> bool {
     let text = String::from_utf8_lossy(bytes);
     // The device-attributes reply is queried last, so everything the terminal
     // will answer has arrived once it is here.
-    if has_attributes_reply(&text) {
+    if crate::protocol::has_attributes_reply(&text) {
         return true;
     }
     supports_graphics(&text)

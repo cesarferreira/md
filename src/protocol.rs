@@ -16,6 +16,7 @@ pub fn probe_query() -> String {
 }
 
 /// True once the reply to the trailing device-attributes query (`CSI ? ... c`) is in.
+#[cfg_attr(not(unix), allow(dead_code))]
 pub fn has_attributes_reply(response: &str) -> bool {
     response.match_indices("\u{1b}[?").any(|(at, _)| {
         let tail = &response[at + 3..];
